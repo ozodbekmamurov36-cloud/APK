@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maqsad Sari</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg:#0a0a0f; --surface:#12121a; --card:#1a1a26; --border:#2a2a3e;
+  --accent:#ff6b35; --accent2:#ffb347; --gold:#ffd700;
+  --green:#4ade80; --red:#f87171; --blue:#60a5fa;
+  --text:#f0f0ff; --muted:#7878a0;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:700px;height:700px;background:radial-gradient(circle,rgba(255,107,53,0.1) 0%,transparent 70%);pointer-events:none;z-index:0;}
+
+#loginScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:20px;padding:24px;}
+.login-logo{font-size:2.6rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;line-height:1.1;}
+.login-sub{color:var(--muted);font-size:0.88rem;text-align:center;line-height:1.6;}
+.pin-display{display:flex;gap:14px;margin:4px 0;}
+.pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--border);transition:all 0.2s;}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px var(--accent);}
+.keypad{display:grid;grid-template-columns:repeat(3,74px);gap:12px;}
+.key{width:74px;height:74px;border-radius:50%;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-size:1.4rem;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;}
+.key:active,.key:hover{background:var(--border);transform:scale(0.95);}
+.key.del{font-size:1rem;color:var(--muted);}
+.key.enter{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-size:0.85rem;}
+.login-err{color:var(--red);font-size:0.85rem;min-height:20px;text-align:center;}
+
+#app{display:none;max-width:480px;margin:0 auto;padding:0 0 120px;position:relative;z-index:1;}
+
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(18,18,26,0.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:50;padding:8px 0 12px;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;cursor:pointer;transition:all 0.2s;color:var(--muted);font-size:0.62rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;border:none;background:none;}
+.nav-item.active{color:var(--accent);}
+.nav-item .nav-icon{font-size:1.3rem;}
+
+.page{display:none;animation:fadeIn 0.3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.topbar{padding:24px 20px 12px;display:flex;align-items:center;justify-content:space-between;}
+.topbar .brand{font-size:1.1rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.topbar .date{font-size:0.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+.hero{margin:0 16px 18px;background:linear-gradient(135deg,#1e1a2e,#1a1a26);border:1px solid var(--border);border-radius:24px;padding:26px 22px;position:relative;overflow:hidden;}
+.hero::after{content:'🎯';position:absolute;right:-10px;top:-10px;font-size:6rem;opacity:0.07;transform:rotate(15deg);}
+.hero-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:4px;}
+.hero-goal-name{font-size:1rem;font-weight:600;color:var(--text);margin-bottom:16px;}
+.hero-amount{font-family:'JetBrains Mono',monospace;font-size:2.5rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;}
+.hero-sub{font-size:0.78rem;color:var(--muted);margin-top:4px;font-family:'JetBrains Mono',monospace;}
+.prog-wrap{margin-top:18px;}
+.prog-labels{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-bottom:7px;font-family:'JetBrains Mono',monospace;}
+.prog-bar-bg{width:100%;height:11px;border-radius:99px;background:var(--border);overflow:hidden;}
+.prog-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width 0.9s cubic-bezier(0.34,1.56,0.64,1);min-width:0;position:relative;}
+.prog-bar-fill::after{content:'';position:absolute;right:0;top:0;width:6px;height:100%;background:#fff;opacity:0.4;border-radius:99px;}
+.prog-pct{text-align:center;margin-top:9px;font-size:1.25rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent2);}
+.remaining-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.22);border-radius:99px;padding:5px 14px;font-size:0.76rem;color:var(--accent2);margin-top:12px;font-family:'JetBrains Mono',monospace;}
+
+.milestones{margin:0 16px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.milestone{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center;transition:all 0.3s;}
+.milestone.reached{border-color:var(--green);background:rgba(74,222,128,0.08);}
+.milestone .ms-icon{font-size:1.3rem;margin-bottom:4px;}
+.milestone .ms-val{font-size:0.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);}
+.milestone.reached .ms-val{color:var(--green);}
+.milestone .ms-label{font-size:0.58rem;color:var(--muted);margin-top:2px;}
+
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 18px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 14px;}
+.stat-card .s-label{font-size:0.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px;}
+.stat-card .s-val{font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--green);}
+.stat-card .s-val.red{color:var(--red);}
+
+.sec-head{padding:0 20px;margin-bottom:10px;font-size:0.72rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+.sec-head::after{content:'';flex:1;height:1px;background:var(--border);}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 20px;}
+.btn{padding:15px;border-radius:15px;border:none;font-size:0.92rem;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.btn-add{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 20px rgba(255,107,53,0.3);}
+.btn-sub{background:var(--card);border:1.5px solid var(--border);color:var(--red);}
+.btn:active{transform:scale(0.96);}
+.btn-export{background:linear-gradient(135deg,#1a2a3e,#1a1a2e);border:1px solid var(--blue);color:var(--blue);width:100%;padding:14px;border-radius:14px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;font-size:0.9rem;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;}
+
+/* 100% Banner */
+.goal-banner{margin:0 16px 18px;background:linear-gradient(135deg,#1a3a1a,#1e2a0e);border:1px solid rgba(74,222,128,0.3);border-radius:20px;padding:22px;text-align:center;display:none;}
+.goal-banner.show{display:block;}
+.goal-banner h3{font-size:1.3rem;font-weight:800;color:var(--green);margin-bottom:8px;}
+.goal-banner p{color:#a0e0a0;font-size:0.83rem;margin-bottom:18px;line-height:1.6;}
+.goal-banner-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.goal-btn{padding:13px 8px;border-radius:13px;border:none;font-family:'Sora',sans-serif;font-weight:700;font-size:0.8rem;cursor:pointer;transition:all 0.2s;line-height:1.4;}
+.goal-btn:active{transform:scale(0.96);}
+.goal-btn-buy{background:linear-gradient(135deg,var(--green),#22c55e);color:#0a1a0a;}
+.goal-btn-need{background:var(--card);border:1.5px solid rgba(74,222,128,0.35);color:var(--green);}
+
+.motivation-card{margin:0 16px 18px;background:linear-gradient(135deg,rgba(255,215,0,0.07),rgba(255,107,53,0.07));border:1px solid rgba(255,215,0,0.18);border-radius:20px;padding:18px;}
+.motiv-icon{font-size:1.5rem;margin-bottom:7px;}
+.motiv-text{font-size:0.87rem;line-height:1.65;color:var(--text);font-style:italic;}
+.motiv-author{margin-top:8px;font-size:0.7rem;color:var(--gold);font-family:'JetBrains Mono',monospace;}
+.motiv-refresh{margin-top:12px;background:none;border:1px solid rgba(255,215,0,0.2);border-radius:99px;padding:5px 14px;color:var(--gold);font-size:0.72rem;cursor:pointer;font-family:'Sora',sans-serif;transition:all 0.2s;}
+.motiv-refresh:hover{background:rgba(255,215,0,0.1);}
+
+.history-list{margin:0 16px;display:flex;flex-direction:column;gap:8px;}
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;animation:slideIn 0.3s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.hist-left{display:flex;align-items:center;gap:11px;}
+.hist-icon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;}
+.hist-icon.add{background:rgba(74,222,128,0.1);}
+.hist-icon.sub{background:rgba(248,113,113,0.1);}
+.h-note{font-size:0.83rem;font-weight:600;color:var(--text);}
+.h-date{font-size:0.67rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.hist-amt{font-family:'JetBrains Mono',monospace;font-size:0.92rem;font-weight:700;}
+.hist-amt.plus{color:var(--green);}
+.hist-amt.minus{color:var(--red);}
+.empty-state{text-align:center;color:var(--muted);font-size:0.85rem;padding:30px;}
+
+.chart-wrap{margin:0 16px 18px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;}
+.chart-tabs{display:flex;gap:8px;margin:0 16px 14px;}
+.chart-tab{padding:7px 16px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font-size:0.78rem;cursor:pointer;font-family:'Sora',sans-serif;transition:all 0.2s;}
+.chart-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+.settings-section{margin:0 16px 18px;}
+.setting-item{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 16px;margin-bottom:10px;}
+.setting-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;}
+.setting-input{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;font-size:1rem;font-family:'JetBrains Mono',monospace;color:var(--text);outline:none;transition:border-color 0.2s;margin-bottom:8px;}
+.setting-input:focus{border-color:var(--accent);}
+.setting-input::placeholder{color:var(--muted);}
+.btn-save{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:12px 20px;border-radius:12px;font-family:'Sora',sans-serif;font-weight:700;font-size:0.88rem;cursor:pointer;width:100%;}
+.btn-danger{background:var(--card);border:1.5px solid rgba(248,113,113,0.3);color:var(--red);width:100%;padding:14px;border-radius:14px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;font-size:0.9rem;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-danger:hover{background:rgba(248,113,113,0.07);border-color:rgba(248,113,113,0.55);}
+.btn-danger:active{transform:scale(0.97);}
+.pin-toggle{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.pin-toggle-label{font-size:0.88rem;font-weight:600;}
+.toggle-switch{position:relative;width:48px;height:26px;}
+.toggle-switch input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:99px;cursor:pointer;transition:0.3s;}
+.toggle-slider::before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:0.3s;}
+.toggle-switch input:checked + .toggle-slider{background:var(--accent);}
+.toggle-switch input:checked + .toggle-slider::before{transform:translateX(22px);}
+
+/* Onboarding */
+.onboard-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:24px;}
+.onboard-box{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:32px 24px;max-width:420px;width:100%;}
+.onboard-emoji{font-size:3rem;text-align:center;margin-bottom:12px;}
+.onboard-title{font-size:1.3rem;font-weight:800;text-align:center;margin-bottom:6px;background:linear-gradient(135deg,var(--accent),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.onboard-sub{font-size:0.82rem;color:var(--muted);text-align:center;margin-bottom:24px;line-height:1.6;}
+.onboard-input{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;font-size:1rem;font-family:'Sora',sans-serif;color:var(--text);outline:none;margin-bottom:12px;transition:border-color 0.2s;}
+.onboard-input:focus{border-color:var(--accent);}
+.onboard-input::placeholder{color:var(--muted);}
+.onboard-type-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;}
+.onboard-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;}
+.type-btn{padding:12px 8px;border-radius:13px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Sora',sans-serif;font-size:0.8rem;cursor:pointer;transition:all 0.2s;text-align:center;}
+.type-btn.selected{border-color:var(--accent);background:rgba(255,107,53,0.1);color:var(--accent);}
+.type-btn .type-icon{font-size:1.4rem;display:block;margin-bottom:4px;}
+.onboard-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:15px;border-radius:14px;font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;cursor:pointer;transition:all 0.2s;}
+.onboard-btn:active{transform:scale(0.97);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:28px 28px 0 0;padding:30px 22px 40px;width:100%;max-width:480px;transform:translateY(40px);transition:transform 0.35s cubic-bezier(0.34,1.3,0.64,1);}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-title{font-size:1.15rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.modal input{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:13px;padding:14px;font-size:1.15rem;font-family:'JetBrains Mono',monospace;color:var(--text);outline:none;margin-bottom:10px;transition:border-color 0.2s;}
+.modal input:focus{border-color:var(--accent);}
+.modal .note-input{font-size:0.9rem;font-family:'Sora',sans-serif;}
+.modal .note-input::placeholder{color:var(--muted);}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:5px 13px;font-size:0.78rem;cursor:pointer;color:var(--muted);transition:all 0.15s;font-family:'JetBrains Mono',monospace;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+.modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;}
+.btn-cancel{background:var(--surface);border:1.5px solid var(--border);color:var(--muted);padding:13px;border-radius:13px;font-size:0.92rem;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;}
+.btn-confirm{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:13px;border-radius:13px;font-size:0.92rem;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;}
+
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);z-index:200;display:none;align-items:center;justify-content:center;padding:24px;}
+.confirm-box{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px 24px;max-width:340px;width:100%;text-align:center;}
+.confirm-title{font-size:1.1rem;font-weight:700;margin-bottom:12px;}
+.confirm-msg{font-size:0.85rem;color:var(--muted);line-height:1.6;margin-bottom:24px;white-space:pre-line;}
+.confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.confirm-cancel{padding:13px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Sora',sans-serif;font-weight:600;cursor:pointer;}
+.confirm-ok{padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,#f87171,#ef4444);color:#fff;font-family:'Sora',sans-serif;font-weight:700;cursor:pointer;}
+
+.confetti-piece{position:fixed;width:8px;height:8px;border-radius:2px;animation:fall 2.5s ease-in forwards;pointer-events:none;z-index:300;}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(360deg);opacity:0}}
+
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 20px;font-size:0.85rem;z-index:400;transition:transform 0.4s cubic-bezier(0.34,1.3,0.64,1);white-space:nowrap;max-width:90vw;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 1.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,0.5)}50%{box-shadow:0 0 0 5px rgba(74,222,128,0)}}
+
+@media(min-width:600px){
+  #app{border:1px solid var(--border);border-radius:32px;overflow:hidden;margin-top:20px;}
+  .bottom-nav{border-radius:0 0 32px 32px;}
+  .modal{border-radius:28px;max-width:460px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-logo" id="loginLogo">🎯 Maqsad Sari</div>
+  <div class="login-sub" id="loginSub">Maqsadingizga birga yetamiz!</div>
+  <div id="pinSection" style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+    <div class="pin-display">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <div class="keypad">
+      <button class="key" onclick="pressKey('1')">1</button>
+      <button class="key" onclick="pressKey('2')">2</button>
+      <button class="key" onclick="pressKey('3')">3</button>
+      <button class="key" onclick="pressKey('4')">4</button>
+      <button class="key" onclick="pressKey('5')">5</button>
+      <button class="key" onclick="pressKey('6')">6</button>
+      <button class="key" onclick="pressKey('7')">7</button>
+      <button class="key" onclick="pressKey('8')">8</button>
+      <button class="key" onclick="pressKey('9')">9</button>
+      <button class="key del" onclick="delKey()">&#9003;</button>
+      <button class="key" onclick="pressKey('0')">0</button>
+      <button class="key enter" onclick="checkPin()">OK</button>
+    </div>
+  </div>
+  <div id="noPinSection" style="display:none;">
+    <button class="key enter" style="width:160px;border-radius:14px;padding:16px;font-size:1rem;" onclick="enterApp()">Kirish &#8594;</button>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div class="onboard-overlay" id="onboardOverlay" style="display:none;">
+  <div class="onboard-box">
+    <div class="onboard-emoji">🎯</div>
+    <div class="onboard-title">Maqsadingizni kiriting</div>
+    <div class="onboard-sub">Nima uchun tejayapsiz? Maqsadingizni belgilang va shu tomonga yuring!</div>
+    <input class="onboard-input" id="obGoalName" placeholder="Maqsad nomini yozing...">
+    <input class="onboard-input" id="obGoalAmt" type="number" placeholder="Kerakli summa (so'm)">
+    <div class="onboard-type-label">Maqsad turi</div>
+    <div class="onboard-types">
+      <button class="type-btn selected" onclick="selectType(this,'gadjet')"><span class="type-icon">📱</span>Gadjet</button>
+      <button class="type-btn" onclick="selectType(this,'kiyim')"><span class="type-icon">👕</span>Kiyim</button>
+      <button class="type-btn" onclick="selectType(this,'sayohat')"><span class="type-icon">✈️</span>Sayohat</button>
+      <button class="type-btn" onclick="selectType(this,'boshqa')"><span class="type-icon">⭐</span>Boshqa</button>
+    </div>
+    <button class="onboard-btn" onclick="saveOnboard()">Boshlash 🚀</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- HOME -->
+  <div class="page active" id="pageHome">
+    <div class="topbar">
+      <div class="brand" id="appBrand">🎯 Maqsad Sari</div>
+      <div class="date" id="todayDate"></div>
+    </div>
+
+    <div class="goal-banner" id="goalBanner">
+      <h3>🎉 Maqsadga erishdingiz!</h3>
+      <p id="goalBannerText">Tabriklaymiz! Endi qaror qilish vaqti!</p>
+      <div class="goal-banner-btns">
+        <button class="goal-btn goal-btn-buy" onclick="onGoalBuy()">🛒 Sotib olasizmi?</button>
+        <button class="goal-btn goal-btn-need" onclick="onGoalNeed()">🤔 Bu sizga kerakmi?</button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-label">Joriy tejamlar</div>
+      <div class="hero-goal-name" id="heroGoalName">🎯 Maqsadim</div>
+      <div class="hero-amount" id="currentAmount">0 so'm</div>
+      <div class="hero-sub">Maqsad: <span id="heroGoalAmt">1,000,000</span> so'm</div>
+      <div class="prog-wrap">
+        <div class="prog-labels">
+          <span id="progLeft">0%</span>
+          <span id="progRight"></span>
+        </div>
+        <div class="prog-bar-bg">
+          <div class="prog-bar-fill" id="progFill" style="width:0%"></div>
+        </div>
+        <div class="prog-pct" id="progPct">0%</div>
+      </div>
+      <div class="remaining-pill" id="remainPill">
+        &#9203; Yana <span id="remainAmt">1,000,000</span> so'm qoldi
+      </div>
+    </div>
+
+    <div class="milestones" id="milestones"></div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="s-label">Jami kiritildi</div><div class="s-val" id="statAdded">0 so'm</div></div>
+      <div class="stat-card"><div class="s-label">Jami chiqarildi</div><div class="s-val red" id="statRemoved">0 so'm</div></div>
+      <div class="stat-card"><div class="s-label">Operatsiyalar</div><div class="s-val" id="statOps" style="color:var(--accent2)">0 ta</div></div>
+      <div class="stat-card"><div class="s-label"><span class="live-dot"></span> Kunlik o'rtacha</div><div class="s-val" id="statDaily" style="color:var(--gold)">0 so'm</div></div>
+    </div>
+
+    <div class="sec-head">Operatsiya</div>
+    <div class="btn-row">
+      <button class="btn btn-add" onclick="openModal('add')">&#43; Pul Qo'sh</button>
+      <button class="btn btn-sub" onclick="openModal('sub')">&#8722; Pul Chiqar</button>
+    </div>
+
+    <div class="motivation-card">
+      <div class="motiv-icon" id="motivIcon">&#128161;</div>
+      <div class="motiv-text" id="motivText"></div>
+      <div class="motiv-author" id="motivAuthor"></div>
+      <button class="motiv-refresh" onclick="setMotiv()">&#128260; Yangi gap</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="page" id="pageHistory">
+    <div class="topbar"><div class="brand">&#128220; Tarix</div><div class="date" id="histDate"></div></div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <!-- CHART -->
+  <div class="page" id="pageChart">
+    <div class="topbar"><div class="brand">&#128202; Grafik</div></div>
+    <div class="chart-tabs">
+      <button class="chart-tab active" onclick="switchChart('balance',this)">Balans</button>
+      <button class="chart-tab" onclick="switchChart('ops',this)">Operatsiyalar</button>
+    </div>
+    <div class="chart-wrap"><canvas id="mainChart" height="220"></canvas></div>
+    <div style="margin:0 16px">
+      <button class="btn-export" onclick="exportCSV()">&#128228; CSV yuklash (Excel)</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="pageSettings">
+    <div class="topbar"><div class="brand">&#9881;&#65039; Sozlamalar</div></div>
+    <div class="settings-section">
+
+      <div class="setting-item">
+        <div class="setting-label">&#127991;&#65039; Ilova nomi</div>
+        <input class="setting-input" id="setAppName" placeholder="Ilovangiz nomini kiriting">
+        <div class="setting-label" style="margin-top:8px;">Tavsif matni</div>
+        <input class="setting-input" id="setAppSub" placeholder="Qisqa tavsif yozing">
+        <button class="btn-save" onclick="saveAppTexts()">Saqlash &#10003;</button>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-label">&#127919; Maqsad</div>
+        <input class="setting-input" id="setGoalName" placeholder="Maqsadingiz nomini kiriting">
+        <div class="setting-label" style="margin-top:8px;">Maqsad summasi (so'm)</div>
+        <input class="setting-input" id="setGoalAmt" type="number" placeholder="Kerakli summani kiriting">
+        <button class="btn-save" onclick="saveGoal()">Saqlash &#10003;</button>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-label">&#128273; Parol himoyasi</div>
+        <div class="pin-toggle">
+          <span class="pin-toggle-label">Parolni yoqish</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="pinToggle" onchange="togglePinSetting()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="pinChangeSection" style="display:none;">
+          <input class="setting-input" id="newPin1" type="password" placeholder="Yangi parol (kamida 4 ta)">
+          <input class="setting-input" id="newPin2" type="password" placeholder="Parolni qaytaring">
+          <button class="btn-save" onclick="savePin()">Parolni saqlash &#10003;</button>
+        </div>
+        <div id="pinDisableSection" style="display:none;">
+          <input class="setting-input" id="currentPinInput" type="password" placeholder="Joriy parolni kiriting">
+          <button class="btn-save" onclick="disablePin()" style="background:var(--red);">Parolni o'chirish</button>
+        </div>
+      </div>
+
+      <div class="setting-item" style="border-color:rgba(248,113,113,0.25);">
+        <div class="setting-label" style="color:var(--red);">&#9888;&#65039; Xavfli zona</div>
+        <button class="btn-danger" onclick="showConfirm('&#128465; Tarixni tozalash','Barcha operatsiyalar o\'chiriladi.\nBalans o\'zgarmaydi.',doClearHistory)">
+          &#128465; Tarixni tozalash
+        </button>
+        <button class="btn-danger" onclick="showConfirm('&#128128; Hammasini o\'chirish','BARCHA ma\'lumotlar o\'chadi:\nBalans, tarix, sozlamalar.\n\nBu amalni qaytarib bo\'lmaydi!',doResetAll)" style="margin-top:8px;">
+          &#128128; Hammasini o'chirish
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="switchPage('Home',this)"><span class="nav-icon">&#127968;</span>Asosiy</button>
+    <button class="nav-item" onclick="switchPage('History',this)"><span class="nav-icon">&#128220;</span>Tarix</button>
+    <button class="nav-item" onclick="switchPage('Chart',this)"><span class="nav-icon">&#128202;</span>Grafik</button>
+    <button class="nav-item" onclick="switchPage('Settings',this)"><span class="nav-icon">&#9881;</span>Sozlamalar</button>
+  </div>
+</div>
+
+<!-- Op Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="chips" id="quickChips"></div>
+    <input type="number" id="amountInput" placeholder="Miqdorni kiriting (so'm)" min="1">
+    <input type="text" class="note-input" id="noteInput" placeholder="Izoh (ixtiyoriy)">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Bekor</button>
+      <button class="btn-confirm" onclick="confirmOp()">Tasdiqlash &#10003;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirmTitle"></div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" onclick="closeConfirm()">Bekor</button>
+      <button class="confirm-ok" id="confirmOkBtn">Ha, davom et</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var MOTIVATIONS=[
+  {icon:"&#128293;",text:"Har kuni oz-oz tejasang ham, orzuing yaqinlashib boraveradi. Bugun bir qadam tashlading!",author:"Tejash Donishmandi"},
+  {icon:"&#128142;",text:"Pul tejash bu o'z-o'zingga beradigan eng katta sovg'a. Har qo'shgan so'ming ozodlikka yaqinlashtiradi.",author:"Moliyaviy Donolik"},
+  {icon:"&#128640;",text:"Katta narsalar kichkina qadamlardan boshlanadi. Har bir so'm bu g'alaba!",author:"G'alaba Falsafasi"},
+  {icon:"&#11088;",text:"Bugun tejagan puling ertaga quvonching bo'ladi. Sabr va intizom boylikning kaliti.",author:"Hayot Hikmati"},
+  {icon:"&#128170;",text:"Maqsad uchun tejash nafaqat pul to'plash, balki o'z-o'zingga bo'lgan ishonchni oshirish.",author:"Ruh Quvvati"},
+  {icon:"&#127919;",text:"Maqsadingni yoz, uni ko'r, unga intil. Har qo'shgan so'ming seni bir qadam oldinga olib boradi!",author:"Maqsad Ustasi"},
+  {icon:"&#128161;",text:"Tejash bu cheklov emas, bu erkinlik. Maqsadga erishganda bu hissiyot bebaho bo'ladi!",author:"Erkinlik Falsafasi"},
+  {icon:"&#127752;",text:"Eng uzoq safar ham birinchi qadamdan boshlanadi. Sen allaqachon yo'ldasang, to'xtama!",author:"Donishmand"},
+  {icon:"&#127942;",text:"Har bir kunda tejagan puling seni g'olibga yaqinlashtiradi. Davom et!",author:"G'olib Yo'li"},
+  {icon:"&#10024;",text:"Maqsadga erishish uchun intizom kerak. Har kuni bir qadam — bu katta o'zgarish!",author:"Intizom Kuchi"},
+];
+var QUICK_ADD=[10000,20000,50000,100000,200000,500000];
+var QUICK_SUB=[5000,10000,20000,50000,100000];
+
+function defaultData(){
+  return{balance:0,totalAdded:0,totalRemoved:0,history:[],startDate:new Date().toISOString(),
+    goalName:"",goalAmt:1000000,goalType:"gadjet",
+    appName:"Maqsad Sari",appSub:"Maqsadingizga birga yetamiz!",
+    pin:"",pinEnabled:false,onboarded:false};
+}
+function loadData(){try{var d=localStorage.getItem("msari_v1");return d?JSON.parse(d):defaultData();}catch(e){return defaultData();}}
+function saveData(d){localStorage.setItem("msari_v1",JSON.stringify(d));}
+function fmt(n){return Number(n).toLocaleString("uz-UZ")+" so'm";}
+
+// ONBOARDING
+var selectedGoalType="gadjet";
+function selectType(btn,type){
+  selectedGoalType=type;
+  document.querySelectorAll(".type-btn").forEach(function(b){b.classList.remove("selected");});
+  btn.classList.add("selected");
+}
+function saveOnboard(){
+  var name=document.getElementById("obGoalName").value.trim();
+  var amt=parseInt(document.getElementById("obGoalAmt").value);
+  if(!name){showToast("Maqsad nomini kiriting!");return;}
+  if(!amt||amt<1000){showToast("Summani to'g'ri kiriting!");return;}
+  var d=loadData();d.goalName=name;d.goalAmt=amt;d.goalType=selectedGoalType;d.onboarded=true;saveData(d);
+  document.getElementById("onboardOverlay").style.display="none";
+  updateUI();showToast("Maqsad belgilandi! Davom eting! &#127919;");
+}
+function checkOnboard(){
+  var d=loadData();
+  if(!d.onboarded||!d.goalName){document.getElementById("onboardOverlay").style.display="flex";}
+}
+
+// LOGIN
+var pinInput="";
+function setupLoginScreen(){
+  var d=loadData();
+  var aName=d.appName||"Maqsad Sari";
+  document.getElementById("loginLogo").textContent="&#127919; "+aName;
+  document.getElementById("loginSub").textContent=d.appSub||"Maqsadingizga birga yetamiz!";
+  if(d.pinEnabled&&d.pin){
+    document.getElementById("pinSection").style.display="flex";
+    document.getElementById("noPinSection").style.display="none";
+  } else {
+    document.getElementById("pinSection").style.display="none";
+    document.getElementById("noPinSection").style.display="block";
+  }
+}
+function pressKey(k){if(pinInput.length>=4)return;pinInput+=k;updateDots();}
+function delKey(){pinInput=pinInput.slice(0,-1);updateDots();}
+function updateDots(){for(var i=0;i<4;i++)document.getElementById("d"+i).classList.toggle("filled",i<pinInput.length);}
+function checkPin(){
+  var d=loadData();
+  if(pinInput===d.pin){enterApp();}
+  else{document.getElementById("loginErr").textContent="Parol noto'g'ri!";pinInput="";updateDots();setTimeout(function(){document.getElementById("loginErr").textContent="";},2000);}
+}
+function enterApp(){
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("app").style.display="block";
+  initApp();
+}
+
+// NAV
+function switchPage(name,btn){
+  document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active");});
+  document.querySelectorAll(".nav-item").forEach(function(n){n.classList.remove("active");});
+  document.getElementById("page"+name).classList.add("active");
+  if(btn)btn.classList.add("active");
+  if(name==="Chart")renderChart();
+  if(name==="Settings")loadSettings();
+}
+
+// INIT
+function initApp(){
+  var d=loadData();
+  document.getElementById("appBrand").textContent="&#127919; "+(d.appName||"Maqsad Sari");
+  setDate();setMotiv();updateUI();checkOnboard();
+}
+function setDate(){
+  var s=new Date().toLocaleDateString("uz-UZ",{year:"numeric",month:"short",day:"numeric"});
+  document.getElementById("todayDate").textContent=s;
+  if(document.getElementById("histDate"))document.getElementById("histDate").textContent=s;
+}
+function setMotiv(){
+  var m=MOTIVATIONS[Math.floor(Math.random()*MOTIVATIONS.length)];
+  document.getElementById("motivIcon").innerHTML=m.icon;
+  document.getElementById("motivText").textContent=m.text;
+  document.getElementById("motivAuthor").textContent="— "+m.author;
+}
+
+// UI
+function updateUI(){
+  var d=loadData();
+  var goal=d.goalAmt||1000000;
+  var pct=Math.min((d.balance/goal)*100,100);
+  var remain=Math.max(goal-d.balance,0);
+  var goalName=d.goalName||"Maqsadim";
+
+  document.getElementById("currentAmount").textContent=fmt(d.balance);
+  document.getElementById("heroGoalName").textContent="&#127919; "+goalName;
+  document.getElementById("heroGoalAmt").textContent=goal.toLocaleString("uz-UZ");
+  document.getElementById("progFill").style.width=pct+"%";
+  document.getElementById("progLeft").textContent=pct.toFixed(1)+"%";
+  document.getElementById("progRight").textContent=fmt(goal);
+  document.getElementById("progPct").textContent=pct.toFixed(1)+"% maqsadga erishildi";
+  document.getElementById("remainAmt").textContent=remain.toLocaleString("uz-UZ");
+
+  document.getElementById("statAdded").textContent=fmt(d.totalAdded);
+  document.getElementById("statRemoved").textContent=fmt(d.totalRemoved);
+  document.getElementById("statOps").textContent=d.history.length+" ta";
+  var days=Math.max(1,Math.floor((Date.now()-new Date(d.startDate))/86400000)+1);
+  document.getElementById("statDaily").textContent=fmt(Math.round(d.totalAdded/days));
+
+  var reached=d.balance>=goal;
+  document.getElementById("goalBanner").classList.toggle("show",reached);
+  if(reached){
+    var type=d.goalType||"boshqa";
+    var msgs={gadjet:"&#127881; "+goalName+" sotib olishga mablag' yig'ildingiz!",kiyim:"&#128077; "+goalName+" sotib olishga tayyor!",sayohat:"&#9992;&#65039; "+goalName+" safarga chiqishga tayyor!",boshqa:"&#11088; "+goalName+" uchun mablag' to'plandi!"};
+    document.getElementById("goalBannerText").innerHTML=msgs[type]||msgs.boshqa;
+  }
+  document.getElementById("remainPill").style.display=reached?"none":"inline-flex";
+  renderMilestones(d.balance,goal);
+  renderHistory();
+}
+
+// 100% banner tugmalari
+function onGoalBuy(){
+  showConfirm("&#128717; Sotib olasizmi?","Maqsadingizga erishdingiz! Yangi maqsad belgilash uchun ma'lumotlar yangilanadi.",function(){
+    var d=loadData();d.balance=0;d.totalAdded=0;d.totalRemoved=0;d.history=[];d.onboarded=false;saveData(d);
+    showToast("Tabriklaymiz! &#127881; Yangi maqsad belgilang!");
+    setTimeout(function(){location.reload();},1200);
+  });
+}
+function onGoalNeed(){
+  showConfirm("&#129300; Haqiqatan kerakmi?","Maqsadingizni yana bir bor o'ylab ko'ring.\nYangi maqsad qo'yishni xohlaysizmi?",function(){
+    document.getElementById("onboardOverlay").style.display="flex";
+  });
+}
+
+function renderMilestones(bal,goal){
+  var data=[{p:0.25,icon:"&#127807;",label:"25%"},{p:0.5,icon:"&#127807;",label:"50%"},{p:0.75,icon:"&#127795;",label:"75%"},{p:1.0,icon:"&#127942;",label:"100%"}];
+  document.getElementById("milestones").innerHTML=data.map(function(m){
+    var amt=Math.round(goal*m.p);var reached=bal>=amt;
+    return '<div class="milestone'+(reached?" reached":"")+'"><div class="ms-icon">'+m.icon+'</div><div class="ms-val">'+m.label+'</div><div class="ms-label">'+(amt/1000).toFixed(0)+'k</div></div>';
+  }).join("");
+}
+function renderHistory(){
+  var d=loadData();var el=document.getElementById("historyList");
+  if(!d.history.length){el.innerHTML='<div class="empty-state">Hali operatsiya yo\'q.<br>Birinchi pulni qo\'shing! &#128170;</div>';return;}
+  el.innerHTML=[...d.history].reverse().map(function(h){
+    return '<div class="hist-item"><div class="hist-left"><div class="hist-icon '+h.type+'">'+(h.type==="add"?"&#128154;":"&#128308;")+'</div><div class="hist-info"><div class="h-note">'+(h.note||(h.type==="add"?"Qo\'shildi":"Chiqarildi"))+'</div><div class="h-date">'+h.date+'</div></div></div><div class="hist-amt '+(h.type==="add"?"plus":"minus")+'">'+(h.type==="add"?"+":"-")+Number(h.amount).toLocaleString("uz-UZ")+'</div></div>';
+  }).join("");
+}
+
+// MODAL
+var currentOp="add";
+function openModal(op){
+  currentOp=op;
+  document.getElementById("modalTitle").innerHTML=op==="add"?"&#10133; Pul Qo'shish":"&#10134; Pul Chiqarish";
+  document.getElementById("amountInput").value="";
+  document.getElementById("noteInput").value="";
+  var q=op==="add"?QUICK_ADD:QUICK_SUB;
+  document.getElementById("quickChips").innerHTML=q.map(function(v){return '<div class="chip" onclick="setChip('+v+')">'+(v>=1000?(v/1000)+'k':v)+'</div>';}).join("");
+  document.getElementById("modalOverlay").classList.add("open");
+  setTimeout(function(){document.getElementById("amountInput").focus();},300);
+}
+function setChip(v){document.getElementById("amountInput").value=v;}
+function closeModal(){document.getElementById("modalOverlay").classList.remove("open");}
+function closeModalOutside(e){if(e.target===document.getElementById("modalOverlay"))closeModal();}
+function confirmOp(){
+  var amt=parseInt(document.getElementById("amountInput").value);
+  var note=document.getElementById("noteInput").value.trim();
+  if(!amt||amt<=0){document.getElementById("amountInput").style.borderColor="var(--red)";setTimeout(function(){document.getElementById("amountInput").style.borderColor="";},1500);return;}
+  var d=loadData();
+  if(currentOp==="sub"&&amt>d.balance){showToast("Tejamda yetarli pul yo'q!");return;}
+  var prevReached=d.balance>=d.goalAmt;
+  var dateStr=new Date().toLocaleDateString("uz-UZ",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  if(currentOp==="add"){d.balance+=amt;d.totalAdded+=amt;}else{d.balance-=amt;d.totalRemoved+=amt;}
+  d.history.push({type:currentOp,amount:amt,note:note,date:dateStr});
+  saveData(d);closeModal();updateUI();
+  showToast(currentOp==="add"?"+ "+fmt(amt)+" qo'shildi":"- "+fmt(amt)+" chiqarildi");
+  if(!prevReached&&d.balance>=d.goalAmt)launchConfetti();
+}
+
+// CHART
+var chartInstance=null;var currentChartType="balance";
+function switchChart(type,btn){
+  currentChartType=type;document.querySelectorAll(".chart-tab").forEach(function(t){t.classList.remove("active");});if(btn)btn.classList.add("active");renderChart();
+}
+function renderChart(){
+  var d=loadData();var ctx=document.getElementById("mainChart").getContext("2d");
+  if(chartInstance){chartInstance.destroy();chartInstance=null;}
+  if(!d.history.length){ctx.fillStyle="#7878a0";ctx.font="14px Sora";ctx.textAlign="center";ctx.fillText("Hali ma'lumot yo'q",ctx.canvas.width/2,110);return;}
+  if(currentChartType==="balance"){
+    var running=0;var items=d.history.slice(-15);var labels=[],data=[];
+    items.forEach(function(h,i){running+=h.type==="add"?h.amount:-h.amount;labels.push("#"+(i+1));data.push(running);});
+    chartInstance=new Chart(ctx,{type:"line",data:{labels:labels,datasets:[{label:"Balans",data:data,borderColor:"#ff6b35",backgroundColor:"rgba(255,107,53,0.1)",borderWidth:2.5,pointBackgroundColor:"#ffb347",pointRadius:4,fill:true,tension:0.4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:"#2a2a3e"},ticks:{color:"#7878a0",font:{size:10}}},y:{grid:{color:"#2a2a3e"},ticks:{color:"#7878a0",font:{size:10},callback:function(v){return v>=1000?(v/1000)+"k":v;}}}}}}); 
+  } else {
+    var addT=d.history.filter(function(h){return h.type==="add";}).reduce(function(a,h){return a+h.amount;},0);
+    var subT=d.history.filter(function(h){return h.type==="sub";}).reduce(function(a,h){return a+h.amount;},0);
+    chartInstance=new Chart(ctx,{type:"doughnut",data:{labels:["Kiritildi","Chiqarildi"],datasets:[{data:[addT,subT||1],backgroundColor:["rgba(74,222,128,0.8)","rgba(248,113,113,0.8)"],borderColor:["#4ade80","#f87171"],borderWidth:2}]},options:{responsive:true,plugins:{legend:{labels:{color:"#f0f0ff",font:{size:12}},position:"bottom"}}}});
+  }
+}
+
+// EXPORT
+function exportCSV(){
+  var d=loadData();if(!d.history.length){showToast("Tarix bo'sh!");return;}
+  var csv="Sana,Tur,Miqdor,Izoh\n";
+  d.history.forEach(function(h){csv+='"'+h.date+'","'+(h.type==="add"?"Kiritildi":"Chiqarildi")+'","'+h.amount+'","'+(h.note||"")+'"\n';});
+  var blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="maqsad_tarix.csv";a.click();URL.revokeObjectURL(url);
+  showToast("CSV yuklandi!");
+}
+
+// SETTINGS
+function loadSettings(){
+  var d=loadData();
+  document.getElementById("setAppName").value=d.appName||"";
+  document.getElementById("setAppSub").value=d.appSub||"";
+  document.getElementById("setGoalName").value=d.goalName||"";
+  document.getElementById("setGoalAmt").value=d.goalAmt||1000000;
+  document.getElementById("pinToggle").checked=!!(d.pinEnabled&&d.pin);
+  document.getElementById("pinChangeSection").style.display="none";
+  document.getElementById("pinDisableSection").style.display=(d.pinEnabled&&d.pin)?"block":"none";
+}
+function saveAppTexts(){
+  var name=document.getElementById("setAppName").value.trim();
+  var sub=document.getElementById("setAppSub").value.trim();
+  if(!name){showToast("Ilova nomini kiriting!");return;}
+  var d=loadData();d.appName=name;d.appSub=sub;saveData(d);
+  document.getElementById("loginLogo").textContent="&#127919; "+name;
+  document.getElementById("loginSub").textContent=sub||"Maqsadingizga birga yetamiz!";
+  document.getElementById("appBrand").textContent="&#127919; "+name;
+  showToast("Saqlandi! &#10003;");
+}
+function saveGoal(){
+  var name=document.getElementById("setGoalName").value.trim();
+  var amt=parseInt(document.getElementById("setGoalAmt").value);
+  if(!name){showToast("Maqsad nomini kiriting!");return;}
+  if(!amt||amt<1000){showToast("Noto'g'ri summa!");return;}
+  var d=loadData();d.goalName=name;d.goalAmt=amt;d.onboarded=true;saveData(d);
+  updateUI();showToast("Maqsad saqlandi! &#127919;");
+}
+function togglePinSetting(){
+  var d=loadData();var isOn=document.getElementById("pinToggle").checked;
+  if(isOn){document.getElementById("pinChangeSection").style.display="block";document.getElementById("pinDisableSection").style.display="none";}
+  else{document.getElementById("pinChangeSection").style.display="none";if(d.pinEnabled&&d.pin)document.getElementById("pinDisableSection").style.display="block";}
+}
+function savePin(){
+  var p1=document.getElementById("newPin1").value;var p2=document.getElementById("newPin2").value;
+  if(!p1||p1.length<4){showToast("Kamida 4 ta raqam!");return;}
+  if(p1!==p2){showToast("Parollar mos emas!");return;}
+  var d=loadData();d.pin=p1;d.pinEnabled=true;saveData(d);
+  document.getElementById("newPin1").value="";document.getElementById("newPin2").value="";
+  document.getElementById("pinChangeSection").style.display="none";document.getElementById("pinDisableSection").style.display="block";
+  showToast("Parol o'rnatildi! &#128274;");
+}
+function disablePin(){
+  var d=loadData();var entered=document.getElementById("currentPinInput").value;
+  if(entered!==d.pin){showToast("Parol noto'g'ri!");return;}
+  d.pin="";d.pinEnabled=false;saveData(d);
+  document.getElementById("currentPinInput").value="";
+  document.getElementById("pinDisableSection").style.display="none";
+  document.getElementById("pinToggle").checked=false;
+  showToast("Parol o'chirildi!");
+}
+
+// CONFIRM
+var _confirmCb=null;
+function showConfirm(title,msg,cb){
+  document.getElementById("confirmTitle").innerHTML=title;
+  document.getElementById("confirmMsg").textContent=msg;
+  _confirmCb=cb;document.getElementById("confirmOverlay").style.display="flex";
+}
+function closeConfirm(){document.getElementById("confirmOverlay").style.display="none";_confirmCb=null;}
+document.getElementById("confirmOkBtn").onclick=function(){closeConfirm();if(_confirmCb)_confirmCb();};
+
+function doClearHistory(){var d=loadData();d.history=[];saveData(d);updateUI();renderHistory();showToast("Tarix tozalandi!");}
+function doResetAll(){localStorage.removeItem("msari_v1");showToast("O'chirildi. Qayta yuklanmoqda...");setTimeout(function(){location.reload();},1200);}
+
+// TOAST
+function showToast(msg){var t=document.getElementById("toast");t.innerHTML=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},2500);}
+
+// CONFETTI
+function launchConfetti(){
+  var colors=["#ff6b35","#ffd700","#4ade80","#ffb347","#f472b6","#60a5fa"];
+  for(var i=0;i<50;i++){(function(i){setTimeout(function(){var el=document.createElement("div");el.className="confetti-piece";el.style.left=Math.random()*100+"vw";el.style.background=colors[Math.floor(Math.random()*colors.length)];el.style.animationDelay=Math.random()*0.5+"s";el.style.borderRadius=Math.random()>0.5?"50%":"2px";document.body.appendChild(el);setTimeout(function(){el.remove();},3000);},i*50);})(i);}
+}
+
+// KEYBOARD
+document.addEventListener("keydown",function(e){
+  if(document.getElementById("loginScreen").style.display!=="none"){
+    if(e.key>="0"&&e.key<="9")pressKey(e.key);
+    else if(e.key==="Backspace")delKey();
+    else if(e.key==="Enter")checkPin();
+  } else if(document.getElementById("modalOverlay").classList.contains("open")){
+    if(e.key==="Enter")confirmOp();
+    else if(e.key==="Escape")closeModal();
+  }
+});
+
+setupLoginScreen();
+</script>
+</body>
+</html>
